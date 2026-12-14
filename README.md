@@ -4,6 +4,8 @@
 
 アニメーションを所有する領域を、SwiftUI のビュー構造で宣言するライブラリです。
 
+SwiftUI で付けたアニメーションが、意図しない部品まで動かしてしまった。影響の境界を明示したい理由は [問題](docs/problem.md) に書きました。
+
 <p align="center">
   <a href="https://github.com/9uiLe/swift-scoped-animation/actions/workflows/ci.yml"><img src="https://github.com/9uiLe/swift-scoped-animation/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://swiftpackageindex.com/9uiLe/swift-scoped-animation"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2F9uiLe%2Fswift-scoped-animation%2Fbadge%3Ftype%3Dswift-versions" alt="対応 Swift バージョン"></a>

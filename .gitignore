@@ -17,6 +17,9 @@ spike/
 # ローカルのエージェント・ツールのキャッシュ
 .tokensave/
 
+# Lean のビルド成果物。toolchain の pin は proofs/lean-toolchain に残す。
+proofs/.lake/
+
 # 仕様検査の取得物と TLC の反例トレース
 .cache/
 Specs/states/
