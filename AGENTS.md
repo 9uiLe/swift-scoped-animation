@@ -109,7 +109,7 @@ DocC・RELEASE ビルドとテスト・診断シンボル監査・サンプル�
 Ubuntu の `Decision specs` は `scripts/check-specs.sh`、`Release tooling checks` はリリースツールと SwiftLint を実行します。
 macOS では `build-test-docs`（DEBUG テスト、フォーマット、DocC、サンプル）と
 `macOS release tests`（RELEASE テスト、診断監査、iOS シミュレーターテスト）を同時に走らせます。
-試験や仕様は省略しません。
+試験や仕様は省略しません。`CI gate`（ジョブ id `gate`）は、それらの結果がすべて成功したときだけ成功します。
 リリースツールが参照するジョブ名 `build-test-docs` と `Release tooling checks` は変えません。
 ランナーや Xcode を固定する前に、GitHub ホスト環境で実際に利用できるバージョンを確認してください。
 
