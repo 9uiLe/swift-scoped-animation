@@ -252,3 +252,19 @@ jobs:
             -collect-test-diagnostics never \
             COMPILER_INDEX_STORE_ENABLE=NO \
             CODE_SIGNING_ALLOWED=NO
+
+  gate:
+    name: CI gate
+    if: always()
+    needs: [release-tooling, decision-specs, build-test-docs, macos-release]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: 必須ジョブがすべて成功していることを確認
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+        run: |
+          if ! echo "$NEEDS_JSON" | jq -e 'length > 0 and all(.[]; .result == "success")' >/dev/null; then
+            echo "::error::必須ジョブがすべて成功していません"
+            exit 1
+          fi
