@@ -44,6 +44,7 @@
 swift build
 swift test                          # macOS のホストテスト。判断の網羅テストも含む
 bash scripts/check-specs.sh         # TLC と判断の核。Java 21+ と Swift 6.2+
+bash scripts/check-lean-proofs.sh   # Lean 4。elan と proofs/lean-toolchain が要る
 python3 -m unittest discover -s scripts/tests -v  # リリースツール
 # コアの意味論を変更した場合は iOS シミュレーターも必須です。
 xcodebuild test -scheme ScopedAnimation \
@@ -81,7 +82,8 @@ xcodebuild test -scheme ScopedAnimation \
 
 将来の変更でも、次の仕様は通過させてください。落とす変更は、仕様が表す契約を変えるときだけです。
 契約を変えるときは、同じ PR で `HANDOFF.md`、`Specs/ScopedAnimation.tla`、
-`Tests/ScopedAnimationDecisionTests/DecisionSpecTests.swift`、`docs/specs.ja.md`、`Specs/claims.txt` を更新します。
+`Tests/ScopedAnimationDecisionTests/DecisionSpecTests.swift`、`docs/specs.ja.md`、`Specs/claims.txt`、
+`proofs/ScopedAnimationProofs.lean`、`proofs/README.md` を更新します。
 実装だけを変えて、落ちた網羅テストの期待を黙って直さないでください。
 
 | 仕様 | 役割 |
@@ -107,6 +109,7 @@ SwiftUI がトランザクションを実際に届けることは、macOS / iOS 
 GitHub Actions の Xcode 26.x を持つ macOS ランナーで、ビルド・macOS/iOS テスト・厳格なフォーマット検査・
 DocC・RELEASE ビルドとテスト・診断シンボル監査・サンプルのビルドを実行します。
 Ubuntu の `Decision specs` は `scripts/check-specs.sh`、`Release tooling checks` はリリースツールと SwiftLint を実行します。
+`Lean proofs`（ジョブ id `lean-proofs`）は `scripts/check-lean-proofs.sh` で、深さに上限のない模型を Lean 4 本体だけで証明します。
 macOS では `build-test-docs`（DEBUG テスト、フォーマット、DocC、サンプル）と
 `macOS release tests`（RELEASE テスト、診断監査、iOS シミュレーターテスト）を同時に走らせます。
 試験や仕様は省略しません。`CI gate`（ジョブ id `gate`）は、それらの結果がすべて成功したときだけ成功します。

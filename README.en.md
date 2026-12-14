@@ -4,6 +4,8 @@
 
 Declare which region owns an animation through the structure of your SwiftUI views.
 
+An animation added in SwiftUI also moved other components. Why the boundary of that influence should be explicit is written in [the problem statement](docs/problem.md#problem).
+
 <p align="center">
   <a href="https://github.com/9uiLe/swift-scoped-animation/actions/workflows/ci.yml"><img src="https://github.com/9uiLe/swift-scoped-animation/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://swiftpackageindex.com/9uiLe/swift-scoped-animation"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2F9uiLe%2Fswift-scoped-animation%2Fbadge%3Ftype%3Dswift-versions" alt="Swift versions"></a>
