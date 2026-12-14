@@ -107,8 +107,9 @@ SwiftUI がトランザクションを実際に届けることは、macOS / iOS 
 GitHub Actions の Xcode 26.x を持つ macOS ランナーで、ビルド・macOS/iOS テスト・厳格なフォーマット検査・
 DocC・RELEASE ビルドとテスト・診断シンボル監査・サンプルのビルドを実行します。
 Ubuntu の `Decision specs` は `scripts/check-specs.sh`、`Release tooling checks` はリリースツールと SwiftLint を実行します。
-macOS では `build-test-docs`（DEBUG テスト、フォーマット、DocC、サンプル）、`macOS release tests`、
-`iOS simulator tests` を同時に走らせます。試験や仕様は省略しません。
+macOS では `build-test-docs`（DEBUG テスト、フォーマット、DocC、サンプル）と
+`macOS release tests`（RELEASE テスト、診断監査、iOS シミュレーターテスト）を同時に走らせます。
+試験や仕様は省略しません。
 リリースツールが参照するジョブ名 `build-test-docs` と `Release tooling checks` は変えません。
 ランナーや Xcode を固定する前に、GitHub ホスト環境で実際に利用できるバージョンを確認してください。
 
