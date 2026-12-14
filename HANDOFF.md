@@ -369,7 +369,8 @@ GitHub Actions は読み取り権限で検証し、公開用の認証情報を�
 
 SwiftPM はリモートタグの作成時点からそのバージョンを利用できます。公開条件はタグ作成前に確認します。
 対象 SHA の master push CI で、`build-test-docs` と `Release tooling checks` の両方が成功している必要があります。
-同じ workflow の `Decision specs` も成功していないと、workflow 全体は成功になりません。
+同じ workflow の `Decision specs`、`macOS release tests`、`iOS simulator tests` も成功していないと、
+workflow 全体は成功になりません。ジョブを分けているのは同時実行のためで、試験の省略ではありません。
 ジョブ名 `build-test-docs` と `Release tooling checks` はリリースツールが参照するため、変えません。
 文書だけの master 更新にもこれらのジョブを実行します。
 

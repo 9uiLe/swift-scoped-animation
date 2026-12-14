@@ -11,6 +11,7 @@
 - その規則を TLA+（TLC）と Swift の網羅テストで検査し、pull request の CI で実行する。
 - 設計思想を `DESIGN.md` に、各仕様が保証することを `docs/specs.ja.md` に書いた。
 - ファイル直下の関数を禁止し、SwiftLint の `no_top_level_function` を CI で失敗させる。
+- CI は macOS の DEBUG 試験、RELEASE 試験、iOS シミュレーター試験を同時に実行する。検証項目は減らしていない。
 
 ## 0.2.2 - 2026-09-16
 

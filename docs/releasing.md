@@ -179,7 +179,9 @@ bash -n scripts/release.sh
 両言語の文書更新、CI の照合、拒否条件、タグ整合性、中断・再実行、ページネーション、PR 作成を検証します。
 
 `Release tooling checks` は Ubuntu 24.04 で実行します。
-`build-test-docs` は macOS で Swift ビルド・macOS/iOS テスト・フォーマット・RELEASE 診断監査・DocC・サンプルを検証します。
+`build-test-docs` は macOS で DEBUG テスト、フォーマット、DocC、サンプルのビルドを検証します。
+同じ workflow の `macOS release tests` が RELEASE のテストと診断除去を、`iOS simulator tests` が iOS シミュレーターのテストを検証します。
+workflow 全体が成功している必要があります。
 開発時の全コマンドは[貢献ガイド](../CONTRIBUTING.md)を参照してください。
 
 ## 外部仕様
