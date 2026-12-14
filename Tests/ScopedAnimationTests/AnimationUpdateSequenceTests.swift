@@ -11,13 +11,13 @@ extension AnimationScopeBehaviorTests {
         func configurationChanges() {
             let model = UpdateModel()
             let recorder = TransactionRecorder()
-            let hosted = host(UpdateProbe(model: model, recorder: recorder))
+            let hosted = TestHost.host(UpdateProbe(model: model, recorder: recorder))
             defer { hosted.close() }
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
 
             recorder.clear()
             model.value = 1
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
             #expect(recorder.hasAnimation("child", .linear(duration: 0.05)))
             let originalIDs = Set(recorder.matching("child").compactMap { $0.stamp?.id })
             #expect(originalIDs.count == 1)
@@ -27,13 +27,13 @@ extension AnimationScopeBehaviorTests {
             model.animation = .easeOut(duration: 0.05)
             model.name = "Renamed"
             model.unrelated.toggle()
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
             #expect(!recorder.hasAnimation("child"))
             #expect(!recorder.hasStamp("child"))
 
             recorder.clear()
             model.value = 2
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
             #expect(recorder.hasAnimation("child", model.animation))
             #expect(recorder.hasScopedAnimation("child", model.animation))
             #expect(recorder.hasStampName("child", "Renamed"))
@@ -44,28 +44,28 @@ extension AnimationScopeBehaviorTests {
         func disabledUpdate() {
             let model = UpdateModel()
             let recorder = TransactionRecorder()
-            let hosted = host(UpdateProbe(model: model, recorder: recorder))
+            let hosted = TestHost.host(UpdateProbe(model: model, recorder: recorder))
             defer { hosted.close() }
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
 
             recorder.clear()
             var transaction = Transaction(animation: .spring)
             transaction.disablesAnimations = true
             withTransaction(transaction) { model.value = 1 }
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
             #expect(!recorder.hasAnimation("child"))
             #expect(!recorder.hasStamp("child"))
             #expect(recorder.matching("child").contains { $0.disablesAnimations })
 
             recorder.clear()
             model.unrelated.toggle()
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
             #expect(!recorder.hasAnimation("child"))
             #expect(!recorder.hasStamp("child"))
 
             recorder.clear()
             model.value = 0
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
             #expect(recorder.hasAnimation("child", model.animation))
         }
 
@@ -73,14 +73,14 @@ extension AnimationScopeBehaviorTests {
         func simultaneousNestedValues() {
             let model = ProbeModel()
             let recorder = TransactionRecorder()
-            let hosted = host(NestedValueScopeProbeView(model: model, recorder: recorder))
+            let hosted = TestHost.host(NestedValueScopeProbeView(model: model, recorder: recorder))
             defer { hosted.close() }
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
 
             recorder.clear()
             model.outer.toggle()
             model.inner.toggle()
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
             let innerAnimation = Animation.spring(response: 0.35, dampingFraction: 0.7)
             #expect(recorder.hasAnimation("nested-value-child", innerAnimation))
             #expect(recorder.hasScopedAnimation("nested-value-child", innerAnimation))

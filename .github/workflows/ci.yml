@@ -2,6 +2,8 @@ name: CI
 
 # リリースには対象 master コミットの push CI が必要です。
 # README と CHANGELOG のバージョン更新だけでも実行します。
+# 所要時間は、検証を分けたジョブを同時に走らせて縮めています。
+# 落とすテストや仕様はありません。
 on:
   pull_request:
   push:
@@ -29,9 +31,72 @@ jobs:
       - name: リリースコマンドを検証
         run: python3 -m unittest discover -s scripts/tests -v
 
+      - name: SwiftLint をキャッシュ
+        id: swiftlint-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /opt/swiftlint
+          key: swiftlint-0.65.1-linux-amd64
+
+      - name: SwiftLint を導入
+        if: steps.swiftlint-cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          archive="/tmp/swiftlint_linux_amd64.zip"
+          curl -fL --retry 3 -o "${archive}" \
+            https://github.com/realm/SwiftLint/releases/download/0.65.1/swiftlint_linux_amd64.zip
+          sudo mkdir -p /opt/swiftlint
+          sudo unzip -o "${archive}" -d /opt/swiftlint
+          /opt/swiftlint/swiftlint version
+
+      - name: ファイル直下の関数を検査
+        run: /opt/swiftlint/swiftlint lint --strict
+
+  decision-specs:
+    name: Decision specs
+    runs-on: ubuntu-24.04
+    steps:
+      - name: リポジトリを取得
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+
+      - name: Swift ツールチェーンをキャッシュ
+        id: swift-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /opt/swift
+          key: swift-6.2.3-RELEASE-ubuntu24.04
+
+      - name: Swift を導入
+        if: steps.swift-cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 -o /tmp/swift.tar.gz \
+            https://download.swift.org/swift-6.2.3-release/ubuntu2404/swift-6.2.3-RELEASE/swift-6.2.3-RELEASE-ubuntu24.04.tar.gz
+          sudo tar -xzf /tmp/swift.tar.gz -C /opt
+          sudo mv /opt/swift-6.2.3-RELEASE-ubuntu24.04 /opt/swift
+
+      - name: TLC をキャッシュ
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/tla2tools.jar
+          key: tla2tools-1.8.0
+
+      - name: 判断の仕様を検査
+        run: |
+          set -euo pipefail
+          if ! ldconfig -p | grep -q 'libncurses\.so\.6'; then
+            sudo apt-get update
+            sudo apt-get install -y libncurses6
+          fi
+          export PATH="/opt/swift/usr/bin:${PATH}"
+          bash scripts/check-specs.sh
+
   build-test-docs:
     # macos-latest は macos-15（Xcode 16.4 / Swift 6.1）の場合があり、tools-version 6.2 を読めません。
     # Xcode 26.x が標準の macos-26 に固定します。
+    # iOS シミュレーター試験と RELEASE 試験は別ジョブで同時に走らせます。
     runs-on: macos-26
     steps:
       - name: リポジトリを取得
@@ -46,15 +111,78 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .build
-          key: spm-${{ runner.os }}-${{ hashFiles('Package.swift', 'Sources/**/*.swift', 'Tests/**/*.swift') }}
+          key: spm-debug-${{ runner.os }}-${{ hashFiles('Package.swift', 'Sources/**/*.swift', 'Tests/**/*.swift') }}
           restore-keys: |
-            spm-${{ runner.os }}-
+            spm-debug-${{ runner.os }}-
 
-      - name: DerivedData をキャッシュ
+      - name: DocC とサンプルの DerivedData をキャッシュ
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: DerivedData
-          key: deriveddata-${{ runner.os }}-${{ hashFiles('Package.swift', 'Sources/**/*.swift', 'Tests/**/*.swift', 'Examples/**/*.swift') }}
+          key: deriveddata-docs-${{ runner.os }}-${{ hashFiles('Package.swift', 'Sources/**/*.swift', 'Examples/**/*.swift') }}
+          restore-keys: |
+            deriveddata-docs-${{ runner.os }}-
+
+      - name: Swift のフォーマットを検査
+        run: |
+          swift format lint --strict --configuration .swift-format \
+            Package.swift \
+            Benchmarks/*.swift \
+            Sources/ScopedAnimation/*.swift \
+            Sources/ScopedAnimation/Diagnostics/*.swift \
+            Sources/ScopedAnimationDecision/*.swift \
+            Tests/ScopedAnimationTests/*.swift \
+            Tests/ScopedAnimationDecisionTests/*.swift \
+            Tests/ScopedAnimationTests/Support/*.swift \
+            Examples/ScopedAnimationExample/ScopedAnimationExample/*.swift
+
+      - name: macOS でテスト
+        run: swift test
+
+      - name: DocC をビルド
+        run: xcodebuild docbuild -scheme ScopedAnimation -destination 'generic/platform=iOS' -derivedDataPath DerivedData COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGNING_ALLOWED=NO
+
+      - name: サンプルアプリをビルド
+        run: |
+          xcodebuild build \
+            -project Examples/ScopedAnimationExample/ScopedAnimationExample.xcodeproj \
+            -scheme ScopedAnimationExample \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath DerivedData \
+            COMPILER_INDEX_STORE_ENABLE=NO \
+            CODE_SIGNING_ALLOWED=NO
+
+  macos-release:
+    name: macOS release tests
+    runs-on: macos-26
+    steps:
+      - name: リポジトリを取得
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+
+      - name: SwiftPM の RELEASE ビルドをキャッシュ
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .build
+          key: spm-release-${{ runner.os }}-${{ hashFiles('Package.swift', 'Sources/**/*.swift', 'Tests/**/*.swift') }}
+          restore-keys: |
+            spm-release-${{ runner.os }}-
+
+      - name: DEBUG のオブジェクトを用意
+        run: swift build
+
+      - name: RELEASE でテスト
+        run: swift test -c release
+
+      - name: RELEASE の診断除去を監査
+        run: bash scripts/verify-release-diagnostics.sh
+
+      - name: iOS の DerivedData をキャッシュ
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: DerivedData
+          key: deriveddata-${{ runner.os }}-${{ hashFiles('Package.swift', 'Sources/**/*.swift', 'Tests/**/*.swift') }}
           restore-keys: |
             deriveddata-${{ runner.os }}-
 
@@ -111,48 +239,16 @@ jobs:
           echo "udid=${udid}" >> "${GITHUB_OUTPUT}"
           echo "使用するシミュレーター: ${name} (${udid})"
 
-      - name: Swift のフォーマットを検査
-        run: |
-          swift format lint --strict --configuration .swift-format \
-            Package.swift \
-            Benchmarks/*.swift \
-            Sources/ScopedAnimation/*.swift \
-            Sources/ScopedAnimation/Diagnostics/*.swift \
-            Tests/ScopedAnimationTests/*.swift \
-            Tests/ScopedAnimationTests/Support/*.swift \
-            Examples/ScopedAnimationExample/ScopedAnimationExample/*.swift
-
-      - name: パッケージをビルド
-        run: swift build
-
-      - name: macOS でテスト
-        run: swift test
-
       - name: iOS シミュレーターでテスト
         run: |
+          set -euo pipefail
+          # 成功時のカバレッジと診断収集が、試験完了後に 1 分以上残っていた。
+          # 試験の内容は変えない。
           xcodebuild test \
             -scheme ScopedAnimation \
             -destination "platform=iOS Simulator,id=${{ steps.simulator.outputs.udid }}" \
             -derivedDataPath DerivedData \
-            COMPILER_INDEX_STORE_ENABLE=NO
-
-      - name: RELEASE でビルド
-        run: swift build -c release
-
-      - name: RELEASE でテスト
-        run: swift test -c release
-
-      - name: RELEASE の診断除去を監査
-        run: bash scripts/verify-release-diagnostics.sh
-
-      - name: DocC をビルド
-        run: xcodebuild docbuild -scheme ScopedAnimation -destination 'generic/platform=iOS' -derivedDataPath DerivedData COMPILER_INDEX_STORE_ENABLE=NO
-
-      - name: サンプルアプリをビルド
-        run: |
-          xcodebuild build \
-            -project Examples/ScopedAnimationExample/ScopedAnimationExample.xcodeproj \
-            -scheme ScopedAnimationExample \
-            -destination "platform=iOS Simulator,id=${{ steps.simulator.outputs.udid }}" \
-            -derivedDataPath DerivedData \
-            COMPILER_INDEX_STORE_ENABLE=NO
+            -enableCodeCoverage NO \
+            -collect-test-diagnostics never \
+            COMPILER_INDEX_STORE_ENABLE=NO \
+            CODE_SIGNING_ALLOWED=NO

@@ -11,21 +11,21 @@ extension AnimationScopeBehaviorTests {
         func testBarrierStripsExplicitAndImplicitIncomingAnimations() {
             let model = ProbeModel()
             let recorder = TransactionRecorder()
-            let hosted = host(BarrierProbeView(model: model, recorder: recorder))
+            let hosted = TestHost.host(BarrierProbeView(model: model, recorder: recorder))
             defer { hosted.close() }
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
 
             recorder.clear()
             withAnimation(.linear(duration: 0.2)) {
                 model.outer.toggle()
             }
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
             #expect(recorder.hasAnimation("explicit-control"))
             #expect(!recorder.hasAnimation("explicit-barrier"))
 
             recorder.clear()
             model.inner.toggle()
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
             #expect(recorder.hasAnimation("implicit-control"))
             #expect(!recorder.hasAnimation("implicit-barrier"))
         }
@@ -34,16 +34,16 @@ extension AnimationScopeBehaviorTests {
         func testLazyVStackRowsRespectBarrier() {
             let model = ProbeModel()
             let recorder = TransactionRecorder()
-            let hosted = host(LazyBarrierProbeView(model: model, recorder: recorder))
+            let hosted = TestHost.host(LazyBarrierProbeView(model: model, recorder: recorder))
             defer { hosted.close() }
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
 
             recorder.clear()
             withAnimation(.linear(duration: 0.2)) {
                 model.items.insert(-1, at: 0)
                 _ = model.items.popLast()
             }
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
 
             #expect(recorder.matching("lazy-row").count > 0)
             #expect(!recorder.hasAnimation("lazy-row"))

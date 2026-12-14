@@ -1,3 +1,4 @@
+import ScopedAnimationDecision
 import SwiftUI
 
 struct AnimationScopeBoundaryModifier: ViewModifier {
@@ -21,41 +22,47 @@ struct AnimationScopeBoundaryModifier: ViewModifier {
     }
 
     func body(content: Content) -> some View {
+        let role = boundaryRole
         content.transaction { transaction in
+            let passed = BoundaryPass.pass(TransactionFacts.read(transaction), role: role)
+            switch passed.decision.effect {
+            case .stripped:
+                transaction.animation = nil
+            case .restored(let animation):
+                transaction.animation = animation
+            }
             #if DEBUG
-                let incomingAnimation = transaction.animation
+                report(passed.decision.notices)
             #endif
-            let incomingStamp = transaction.animationScopeStamp
+        }
+    }
 
-            #if DEBUG
-                if warnsOnLeaks, incomingAnimation != nil, incomingStamp == nil {
+    private var boundaryRole: BoundaryRole {
+        if let stamp {
+            return .scope(id: stamp.id, name: stamp.name)
+        }
+        #if DEBUG
+            return .barrier(warnsOnLeaks: warnsOnLeaks)
+        #else
+            return .barrier(warnsOnLeaks: false)
+        #endif
+    }
+
+    #if DEBUG
+        private func report(_ notices: [BoundaryNotice]) {
+            for notice in notices {
+                switch notice {
+                case .barrierLeak:
                     AnimationScopeRuntimeWarning.report(.barrierLeak)
-                }
-                if let stamp, !transaction.disablesAnimations,
-                    incomingAnimation != nil,
-                    let incomingStamp,
-                    incomingStamp.id != stamp.id,
-                    incomingStamp.animation != nil
-                {
+                case .crossScopeStrip(let strippingName, let strippedName):
                     AnimationScopeRuntimeWarning.report(
                         .crossScopeAnimationStrip(
-                            strippingScopeName: stamp.name,
-                            strippedScopeName: incomingStamp.name
+                            strippingScopeName: strippingName,
+                            strippedScopeName: strippedName
                         )
                     )
                 }
-            #endif
-
-            transaction.animation = nil
-
-            guard let stamp, !transaction.disablesAnimations,
-                incomingStamp?.id == stamp.id,
-                let restoredAnimation = incomingStamp?.animation
-            else {
-                return
             }
-
-            transaction.animation = restoredAnimation
         }
-    }
+    #endif
 }

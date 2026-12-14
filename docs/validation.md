@@ -95,8 +95,37 @@ Xcode の App Intents 処理は、テストランナーとサンプルに対し�
 “Metadata extraction skipped. No AppIntents.framework dependency found.” を出力しました。
 DocC は警告なしで完了しました。
 
+## Linux 上の判断仕様（2026-12-14）
+
+- 環境：Ubuntu 24.04.5、Swift 6.2.3（`x86_64-unknown-linux-gnu`）、OpenJDK 21.0.13、TLC（`tla2tools.jar` 1.8.0、表示バージョン 2026.12.13）
+- 対象：`Specs/ScopedAnimation.tla` と `ScopedAnimationDecision` の網羅テスト
+- SwiftUI のターゲット、iOS シミュレーター、DocC、サンプルはこの実行に含まれない
+
+```sh
+bash scripts/check-specs.sh
+```
+
+TLC はエラーなしで終了した。ワーカーは 4、所要時間は 3 秒。
+
+```text
+Model checking completed. No error has been found.
+78645 states generated, 39323 distinct states found, 0 states left on queue.
+Finished in 03s
+```
+
+Swift 6.2.3 の DEBUG と RELEASE は、いずれも判断契約の 4 テストが成功した。RELEASE の抜粋：
+
+```text
+✔ Test "境界は印を残し、所有者の条件を満たすときだけアニメーションを戻す" passed after 0.001 seconds.
+✔ Test "値の適用とプロキシは、アニメーションと所有者の印を組にして返す" passed after 0.001 seconds.
+✔ Test "外側の層を通ったアニメーションは、内側の所有者でなければ残らない" passed after 0.007 seconds.
+✔ Test "トリガーは先頭に近い変化を採用し、再評価ではその結果を消さない" passed after 0.079 seconds.
+✔ Test run with 4 tests in 1 suite passed after 0.079 seconds.
+```
+
 ## 未検証の範囲
 
+- 2026-12-14 の Linux 実行は、判断の核と TLC だけです。SwiftUI のビルド、ホストテスト、iOS シミュレーター、DocC、サンプル、RELEASE 診断監査は、この実行では行っていません。上の 2026-09-16 の記録が、それらを最後に確認した環境です。
 - このソース状態の手動 QA は記録していません。[サンプル QA](../Examples/QA.md)の日付付き観測は、その実行環境に適用されます。
 - テストは渡されたトランザクションを調べるもので、中間の描画フレームを検証しません。
 - iOS・tvOS・watchOS・visionOS 実機は検証していません。

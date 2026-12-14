@@ -17,14 +17,14 @@
                 AnimationScopeRuntimeWarning.withTestSink(
                     { warningRecorder.record($0) },
                     operation: {
-                        let hosted = host(
+                        let hosted = TestHost.host(
                             NestedValueScopeProbeView(model: model, recorder: recorder))
                         defer { hosted.close() }
-                        pumpRunLoop()
+                        TestHost.pumpRunLoop()
 
                         recorder.clear()
                         model.outer.toggle()
-                        pumpRunLoop()
+                        TestHost.pumpRunLoop()
                     }
                 )
 
@@ -46,14 +46,14 @@
                 AnimationScopeRuntimeWarning.withTestSink(
                     { warningRecorder.record($0) },
                     operation: {
-                        let hosted = host(
+                        let hosted = TestHost.host(
                             NonNestedValueScopeProbeView(model: model, recorder: recorder))
                         defer { hosted.close() }
-                        pumpRunLoop()
+                        TestHost.pumpRunLoop()
 
                         recorder.clear()
                         model.outer.toggle()
-                        pumpRunLoop()
+                        TestHost.pumpRunLoop()
                     }
                 )
 
@@ -70,14 +70,14 @@
                 AnimationScopeRuntimeWarning.withTestSink(
                     { warningRecorder.record($0) },
                     operation: {
-                        let hosted = host(
+                        let hosted = TestHost.host(
                             NestedValueScopeProbeView(model: model, recorder: recorder))
                         defer { hosted.close() }
-                        pumpRunLoop()
+                        TestHost.pumpRunLoop()
 
                         recorder.clear()
                         model.inner.toggle()
-                        pumpRunLoop()
+                        TestHost.pumpRunLoop()
                     }
                 )
 
@@ -94,14 +94,14 @@
                 AnimationScopeRuntimeWarning.withTestSink(
                     { warningRecorder.record($0) },
                     operation: {
-                        let hosted = host(LeakDetectorProbeView(model: model))
+                        let hosted = TestHost.host(LeakDetectorProbeView(model: model))
                         defer { hosted.close() }
-                        pumpRunLoop()
+                        TestHost.pumpRunLoop()
 
                         withAnimation(.linear(duration: 0.2)) {
                             model.outer.toggle()
                         }
-                        pumpRunLoop()
+                        TestHost.pumpRunLoop()
                     }
                 )
 
@@ -119,18 +119,18 @@
                 try AnimationScopeRuntimeWarning.withTestSink(
                     { warningRecorder.record($0) },
                     operation: {
-                        let hosted = host(
+                        let hosted = TestHost.host(
                             StampedLeakDetectorProbeView(
                                 model: model, proxyBox: proxyBox, recorder: recorder))
                         defer { hosted.close() }
-                        pumpRunLoop()
+                        TestHost.pumpRunLoop()
 
                         let proxy = try #require(proxyBox.proxy)
 
                         proxy.animate {
                             model.inner.toggle()
                         }
-                        pumpRunLoop()
+                        TestHost.pumpRunLoop()
                     }
                 )
 
@@ -148,19 +148,19 @@
                     debounceInterval: 10,
                     { warningRecorder.record($0) },
                     operation: {
-                        let hosted = host(LeakDetectorProbeView(model: model))
+                        let hosted = TestHost.host(LeakDetectorProbeView(model: model))
                         defer { hosted.close() }
-                        pumpRunLoop()
+                        TestHost.pumpRunLoop()
 
                         withAnimation(.linear(duration: 0.2)) {
                             model.outer.toggle()
                         }
-                        pumpRunLoop()
+                        TestHost.pumpRunLoop()
 
                         withAnimation(.linear(duration: 0.2)) {
                             model.outer.toggle()
                         }
-                        pumpRunLoop()
+                        TestHost.pumpRunLoop()
                     }
                 )
 
@@ -177,23 +177,23 @@
                     debounceInterval: 10,
                     { warningRecorder.record($0) },
                     operation: {
-                        let hosted = host(LeakDetectorProbeView(model: firstModel))
+                        let hosted = TestHost.host(LeakDetectorProbeView(model: firstModel))
                         defer { hosted.close() }
-                        pumpRunLoop()
+                        TestHost.pumpRunLoop()
 
                         withAnimation(.linear(duration: 0.2)) {
                             firstModel.outer.toggle()
                         }
-                        pumpRunLoop()
+                        TestHost.pumpRunLoop()
 
-                        let remounted = host(LeakDetectorProbeView(model: remountedModel))
+                        let remounted = TestHost.host(LeakDetectorProbeView(model: remountedModel))
                         defer { remounted.close() }
-                        pumpRunLoop()
+                        TestHost.pumpRunLoop()
 
                         withAnimation(.linear(duration: 0.2)) {
                             remountedModel.outer.toggle()
                         }
-                        pumpRunLoop()
+                        TestHost.pumpRunLoop()
                     }
                 )
 
@@ -210,29 +210,29 @@
                 try AnimationScopeRuntimeWarning.withTestSink(
                     { warningRecorder.record($0) },
                     operation: {
-                        let hosted = host(
+                        let hosted = TestHost.host(
                             BarrierSensorProbeView(
                                 model: model, warnsOnLeaks: true, recorder: recorder))
                         defer { hosted.close() }
-                        pumpRunLoop()
+                        TestHost.pumpRunLoop()
 
                         withAnimation(.linear(duration: 0.2)) {
                             model.outer.toggle()
                         }
-                        pumpRunLoop()
+                        TestHost.pumpRunLoop()
 
-                        let remounted = host(
+                        let remounted = TestHost.host(
                             BarrierBelowProxyProbeView(
                                 model: model, recorder: recorder, proxyBox: proxyBox))
                         defer { remounted.close() }
-                        pumpRunLoop()
+                        TestHost.pumpRunLoop()
 
                         let proxy = try #require(proxyBox.proxy)
 
                         proxy.animate {
                             model.inner.toggle()
                         }
-                        pumpRunLoop()
+                        TestHost.pumpRunLoop()
                     }
                 )
 
@@ -251,17 +251,17 @@
                 AnimationScopeRuntimeWarning.withTestSink(
                     { warningRecorder.record($0) },
                     operation: {
-                        let hosted = host(
+                        let hosted = TestHost.host(
                             BarrierSensorProbeView(
                                 model: model, warnsOnLeaks: false, recorder: recorder))
                         defer { hosted.close() }
-                        pumpRunLoop()
+                        TestHost.pumpRunLoop()
                         recorder.clear()
 
                         withAnimation(.linear(duration: 0.2)) {
                             model.outer.toggle()
                         }
-                        pumpRunLoop()
+                        TestHost.pumpRunLoop()
                     }
                 )
 
@@ -280,7 +280,7 @@
                 AnimationScopeRuntimeWarning.withTestSink(
                     { warningRecorder.record($0) },
                     operation: {
-                        let hosted = host(
+                        let hosted = TestHost.host(
                             MultiTriggerProbeView(
                                 model: model,
                                 recorder: recorder,
@@ -289,12 +289,12 @@
                             )
                         )
                         defer { hosted.close() }
-                        pumpRunLoop()
+                        TestHost.pumpRunLoop()
 
                         recorder.clear()
                         model.selectedPoints = 3
                         model.hintPoints = 3
-                        pumpRunLoop()
+                        TestHost.pumpRunLoop()
                     }
                 )
 

@@ -2,6 +2,8 @@
 
 ScopedAnimation は、SwiftUI アニメーションの所有者と、そのアニメーションを受け入れる境界を宣言するライブラリです。
 この文書を製品スコープ・公開 API・意味論・内部構造・ロードマップの設計基準とします。
+何を解き、何を解かず、判断をどの型に置くかは [DESIGN.md](DESIGN.md) が説明します。
+判断の規則を日常の言葉で書いた説明は [docs/specs.ja.md](docs/specs.ja.md) です。
 
 利用者向けの入口は [README](README.md)、API の解説は [DocC](Sources/ScopedAnimation/Documentation.docc/ScopedAnimation.md)、
 開発と文書管理の手順は[貢献ガイド](CONTRIBUTING.md)です。
@@ -166,6 +168,10 @@ DEBUG 警告だけを抑制します。バリアはレイアウト領域を確�
 修飾子の連鎖では境界が値リゾルバーの外側にあり、外からのアニメーションを処理した後でローカルな値変更を適用します。
 値リゾルバーも `disablesAnimations` を尊重します。
 
+判断そのものは `ScopedAnimationDecision` が閉じた結果として返します。
+SwiftUI の修飾子は、その結果をトランザクションへ書き戻すだけで、採否を計算し直しません。
+結果の種類を増やすときは、書き戻す `switch` を網羅します。`default` で受けないでください。
+
 ### 発生源と伝播方向
 
 | 発生源 | スタンプの経路 |
@@ -194,19 +200,21 @@ DEBUG 警告だけを抑制します。バリアはレイアウト領域を確�
 
 | 要素 | 責務 |
 | --- | --- |
-| `AnimationScope.swift` | ID を保持し、内容生成・リゾルバー・境界・DEBUG 登録を組み立てる。プロキシ駆動の内容にだけプロキシを渡す |
-| `AnimationTrigger.swift` | アニメーションと型消去した値を保持し、具象型と等価性を比較する |
-| `AnimationTriggerResolution.swift` | スナップショットを比較し、優先するトリガーを選択し、履歴を管理する |
-| `ValueAnimationResolver.swift` | `.transaction(value:)` で適用を制御し、解決結果からアニメーション・スタンプ・競合診断を生成する |
-| `AnimationScopeBoundary.swift` | スコープとバリアの除去を実装し、スコープで一致するスタンプを復元する |
+| `Sources/ScopedAnimationDecision/` | SwiftUI に依存しない判断。境界の効果、トリガーの採用、値の適用、プロキシの組を返す |
+| `AnimationScope.swift` | ID を保持し、内容生成・リゾルバー・境界・DEBUG 登録を組み立てる。プロキシ駆動の内容にだけプロキシを渡す。境界は値リゾルバーの外側に置く |
+| `AnimationTrigger.swift` | アニメーションと、判断の核へ渡す型消去した値を保持する |
+| `AnimationTriggerResolution.swift` | 判断の核の履歴を、SwiftUI のスナップショットと解決結果へ橋渡しする |
+| `ValueAnimationResolver.swift` | 採用結果をトランザクションへ書く。競合の診断は DEBUG だけ |
+| `AnimationScopeBoundary.swift` | 境界の判断結果をアニメーション欄へ書く |
+| `TransactionBridge.swift` | トランザクションから、判断の核が読む事実を取り出す |
 | `AnimationBarrier.swift` | 単独の境界修飾子と警告オプションを公開する |
-| `AnimationScopeProxy.swift` | スタンプ付きのトランザクションで同期操作を実行する |
+| `AnimationScopeProxy.swift` | プロキシの組から印付きトランザクションを作り、同期操作を実行する |
 | `TransactionStamp.swift` | トランザクションキーと不変なスタンプを定義する |
 | `Diagnostics/` | 観測、境界表示、型付き警告、デバウンス、実行時警告の出力を担う |
 
 ### 履歴と適用の分担
 
-`AnimationTriggerHistory` はメインアクターに隔離し、1 回の比較で次を判定します。
+`AnimationTriggerHistory` はメインアクターに隔離し、判断の核の `TriggerHistory` へ 1 回の比較を委ねます。
 
 | 比較結果 | 履歴の処理 |
 | --- | --- |
@@ -301,6 +309,7 @@ Swift Testing の直列メインアクタースイートを使い、ホストを
 
 | 検証層 | 対象 |
 | --- | --- |
+| TLC と判断の網羅テスト | 境界の除去と復元、印の保持、トリガーの優先順位、再評価での保留、値適用とプロキシの組、二層を通したときの結果。Linux で実行できる。SwiftUI の配信は含まない |
 | ホストした振る舞いテスト | 境界、プロキシ経路、値トリガー、同時変更、無効化、連続更新、要素数変更時の同一性、所有者、診断配置 |
 | 純粋なテスト | 型と値の比較、選択、スタンプの同一性、上限付きデバウンス |
 | RELEASE テストとバイナリ監査 | 診断の除去と出荷構成での挙動 |
@@ -360,7 +369,10 @@ GitHub Actions は読み取り権限で検証し、公開用の認証情報を�
 
 SwiftPM はリモートタグの作成時点からそのバージョンを利用できます。公開条件はタグ作成前に確認します。
 対象 SHA の master push CI で、`build-test-docs` と `Release tooling checks` の両方が成功している必要があります。
-文書だけの master 更新にも両ジョブを実行します。
+同じ workflow の `Decision specs` と `macOS release tests`（RELEASE 試験、診断監査、iOS シミュレーター試験）も
+成功していないと、workflow 全体は成功になりません。ジョブを分けているのは同時実行のためで、試験の省略ではありません。
+ジョブ名 `build-test-docs` と `Release tooling checks` はリリースツールが参照するため、変えません。
+文書だけの master 更新にもこれらのジョブを実行します。
 
 再実行は、存在する注釈付きタグのコミットを使います。タグは移動・削除・置換しません。
 一致する公開済みの不変な Release は書き込みなしで URL を返し、不一致は停止します。

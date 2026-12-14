@@ -17,6 +17,11 @@ spike/
 # ローカルのエージェント・ツールのキャッシュ
 .tokensave/
 
+# 仕様検査の取得物と TLC の反例トレース
+.cache/
+Specs/states/
+Specs/*_TTrace_*
+
 # リリースツール
 __pycache__/
 *.pyc

@@ -42,7 +42,8 @@
 
 ```sh
 swift build
-swift test                          # macOS のホストテスト
+swift test                          # macOS のホストテスト。判断の網羅テストも含む
+bash scripts/check-specs.sh         # TLC と判断の核。Java 21+ と Swift 6.2+
 python3 -m unittest discover -s scripts/tests -v  # リリースツール
 # コアの意味論を変更した場合は iOS シミュレーターも必須です。
 xcodebuild test -scheme ScopedAnimation \
@@ -64,6 +65,10 @@ xcodebuild test -scheme ScopedAnimation \
   事前条件違反に限り、対処できるメッセージを付けます。
 - SwiftUI の命名規約に従います。ビュー修飾子は `some View` を返す `View` 拡張、
   コンテナは `struct ... : View` とします。
+- ファイル直下の `func` は禁止です。`struct` または `enum`（ケースのない名前空間でもよい）の
+  `static func` にします。演算子の実装も型の中に置きます。`infix operator` のような演算子宣言は
+  ファイル直下に置けます。CI の SwiftLint 規則 `no_top_level_function`（`.swiftlint.yml`）が、
+  行頭の自由関数をエラーにします。型や extension の中でインデントされたメソッドは対象外です。
 
 ## テスト規約
 
@@ -72,10 +77,40 @@ xcodebuild test -scheme ScopedAnimation \
   バリア、値駆動スコープ、スタンプ、リーク検出には、それぞれ少なくとも 1 つの spy による振る舞いテストが必要です。
 - 不安定なテストはバグです。`sleep` による待機を使わず、ランループを進めるか明示的な期待条件で待ちます。
 
+## 機械検査の仕様
+
+将来の変更でも、次の仕様は通過させてください。落とす変更は、仕様が表す契約を変えるときだけです。
+契約を変えるときは、同じ PR で `HANDOFF.md`、`Specs/ScopedAnimation.tla`、
+`Tests/ScopedAnimationDecisionTests/DecisionSpecTests.swift`、`docs/specs.ja.md`、`Specs/claims.txt` を更新します。
+実装だけを変えて、落ちた網羅テストの期待を黙って直さないでください。
+
+| 仕様 | 役割 |
+| --- | --- |
+| `Specs/claims.txt` | 仕様 ID の一覧。ID が模型・網羅テスト・日本語の説明のどれかから欠けると失敗する |
+| `Specs/ScopedAnimation.tla` | TLC が総当たりする判断の模型。Swift のソースそのものではない |
+| `Tests/ScopedAnimationDecisionTests/DecisionSpecTests.swift` | 同じ規則を、SwiftUI に依存しない判断関数へ網羅的に適用する |
+| `docs/specs.ja.md` | 各 ID が日常の言葉で何を保証するか、実行方法、見ていない範囲 |
+
+```sh
+bash scripts/check-specs.sh
+```
+
+このスクリプトは Java 21 以降と Swift 6.2 以降が必要です。
+`SCOPED_ANIMATION_DECISION_ONLY=1` を付け、SwiftUI ターゲットを外して判断の核だけをテストします。
+SwiftUI がトランザクションを実際に届けることは、macOS / iOS のホストテストが受け持ちます。模型はそれを証明しません。
+
+境界の効果、値の適用、トリガーの変化種別を受ける `switch` に `default` を足さないでください。
+`AnimationScope.body` では、境界の修飾子を値リゾルバーの外側に置いたままにしてください。
+
 ## CI
 
 GitHub Actions の Xcode 26.x を持つ macOS ランナーで、ビルド・macOS/iOS テスト・厳格なフォーマット検査・
 DocC・RELEASE ビルドとテスト・診断シンボル監査・サンプルのビルドを実行します。
+Ubuntu の `Decision specs` は `scripts/check-specs.sh`、`Release tooling checks` はリリースツールと SwiftLint を実行します。
+macOS では `build-test-docs`（DEBUG テスト、フォーマット、DocC、サンプル）と
+`macOS release tests`（RELEASE テスト、診断監査、iOS シミュレーターテスト）を同時に走らせます。
+試験や仕様は省略しません。
+リリースツールが参照するジョブ名 `build-test-docs` と `Release tooling checks` は変えません。
 ランナーや Xcode を固定する前に、GitHub ホスト環境で実際に利用できるバージョンを確認してください。
 
 ## リリースツール
