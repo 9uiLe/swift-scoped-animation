@@ -44,7 +44,10 @@ API の利用は [README](README.md)、製品スコープ・公開 API・意味�
 
 | 情報 | 管理する場所 |
 | --- | --- |
+| 何を解き、何を解かないか、判断をどの型に置くか | `DESIGN.md` |
 | 製品スコープ、API 契約、内部の責務、ロードマップ | `HANDOFF.md` |
+| 判断の規則が日常の言葉で保証すること、実行方法 | `docs/specs.ja.md` |
+| 判断の機械検査 | `Specs/ScopedAnimation.tla`、`Tests/ScopedAnimationDecisionTests/`、`scripts/check-specs.sh` |
 | 導入と API の使い方 | README、DocC、公開 API の DocC コメント |
 | 実現方法 | コードの名前・型・制御フロー |
 | 要求する挙動 | テスト名・準備・アサーション |
@@ -60,7 +63,9 @@ API の利用は [README](README.md)、製品スコープ・公開 API・意味�
 
 | パス | 責務 |
 | --- | --- |
-| `Sources/ScopedAnimation/` | スコープ構成、値の解決、境界、プロキシ、スタンプ |
+| `Sources/ScopedAnimationDecision/` | SwiftUI に依存しない判断の核 |
+| `Sources/ScopedAnimation/` | 判断結果をトランザクションへ書くスコープ、境界、プロキシ、スタンプ |
+| `Specs/` | TLC が検査する判断の模型と、仕様 ID の一覧 |
 | `Sources/ScopedAnimation/Diagnostics/` | DEBUG 警告、リーク検出、オーバーレイ |
 | `Sources/ScopedAnimation/Documentation.docc/` | 公開 API のガイド |
 | `Tests/ScopedAnimationTests/` | 契約ごとの振る舞いテストと純粋なテスト |
@@ -91,10 +96,13 @@ swift format lint --strict --configuration .swift-format \
   Benchmarks/*.swift \
   Sources/ScopedAnimation/*.swift \
   Sources/ScopedAnimation/Diagnostics/*.swift \
+  Sources/ScopedAnimationDecision/*.swift \
   Tests/ScopedAnimationTests/*.swift \
+  Tests/ScopedAnimationDecisionTests/*.swift \
   Tests/ScopedAnimationTests/Support/*.swift \
   Examples/ScopedAnimationExample/ScopedAnimationExample/*.swift
 
+bash scripts/check-specs.sh
 swift build
 swift test
 xcodebuild test -scheme ScopedAnimation -destination 'platform=iOS Simulator,name=iPhone 17'

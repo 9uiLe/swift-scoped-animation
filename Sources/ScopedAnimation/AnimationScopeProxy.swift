@@ -1,3 +1,4 @@
+import ScopedAnimationDecision
 import SwiftUI
 
 /// スコープが所有するアニメーションで状態変更を実行するプロキシです。
@@ -43,8 +44,17 @@ public struct AnimationScopeProxy {
     /// }
     /// ```
     public func animate(_ animation: Animation, _ body: () -> Void) {
-        var transaction = Transaction(animation: animation)
-        transaction.animationScopeStamp = stamp.withAnimation(animation)
+        let authorization = authorizeProxy(
+            choice: animation,
+            ownerID: stamp.id,
+            ownerName: stamp.name
+        )
+        var transaction = Transaction(animation: authorization.choice)
+        transaction.animationScopeStamp = AnimationScopeStamp(
+            id: authorization.ownerID,
+            name: authorization.ownerName,
+            animation: authorization.choice
+        )
         withTransaction(transaction, body)
     }
 }

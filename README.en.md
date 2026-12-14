@@ -30,6 +30,32 @@ Views that read changed state update both inside and outside a scope. Transactio
 from explicit proxy actions also reach regions without boundaries. Place a scope
 or barrier around each region that should reject incoming animation.
 
+## Design stance
+
+When state changes, SwiftUI carries the animation on a `Transaction` to every view
+that reads that state. Once a screen is split into regions, a parent animation
+spills into a child, and the source no longer shows which region intended the
+motion. That mixing shows up quickly when generated pieces are pasted together
+and tuned.
+
+ScopedAnimation declares **which region owns the animation** in the view tree.
+A boundary removes an incoming animation and admits only that region's own value
+change or explicit action. A stamp identifies the owner, so a nested boundary
+can restore only its own motion.
+
+The library does not take on the following:
+
+- Custom curves, physics, or effect catalogs. Motion uses SwiftUI's `Animation`.
+- Confining a state change to the inside of a region. Views that read the state
+  still update outside the scope.
+- Frame rate or layout cost.
+- A whole-program analysis that repairs leaks. DEBUG diagnostics report only
+  what passes an observation point you place.
+
+The design narrative and the plain-language spec notes are maintained in Japanese:
+[DESIGN.md](DESIGN.md) and [docs/specs.ja.md](docs/specs.ja.md). The API contract
+is [HANDOFF.md](HANDOFF.md).
+
 ## Installation
 
 - iOS 17+, macOS 14+, tvOS 17+, watchOS 10+, visionOS 1+
@@ -223,6 +249,8 @@ and synchronization. Detailed guides, DocC, API comments, and diagnostics use Ja
 | --- | --- |
 | API usage | [Getting started](Sources/ScopedAnimation/Documentation.docc/GettingStarted.md) and [composition](Sources/ScopedAnimation/Documentation.docc/Composition.md) |
 | Transaction flow | [How it works](Sources/ScopedAnimation/Documentation.docc/HowItWorks.md) |
+| Problem, non-goals, and where decisions live | [Design stance](DESIGN.md) (Japanese) |
+| What each machine-checked spec guarantees | [Spec notes](docs/specs.ja.md) (Japanese) |
 | Product contracts, internal structure, roadmap | [Design](HANDOFF.md) |
 | Development, tests, document maintenance | [Contributing](CONTRIBUTING.en.md) |
 | Version preparation and publication | [Release guide](docs/releasing.md) |

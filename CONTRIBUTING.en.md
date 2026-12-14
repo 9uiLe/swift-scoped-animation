@@ -48,7 +48,10 @@ both and check for missing files, duplicate declarations, and version mismatches
 
 | Information | Location |
 | --- | --- |
+| Problem, non-goals, and where decisions live | `DESIGN.md` |
 | Product scope, API contracts, internal responsibilities, roadmap | `HANDOFF.md` |
+| Plain-language guarantees and how to run the specs | `docs/specs.ja.md` |
+| Machine-checked decision specs | `Specs/ScopedAnimation.tla`, `Tests/ScopedAnimationDecisionTests/`, `scripts/check-specs.sh` |
 | Installation and API usage | README, DocC, public API doc comments |
 | Implementation mechanics | Code names, types, and control flow |
 | Required behavior | Test names, setup, and assertions |
@@ -66,7 +69,9 @@ run actually verified.
 
 | Path | Responsibility |
 | --- | --- |
-| `Sources/ScopedAnimation/` | Scope composition, value resolution, boundaries, proxies, stamps |
+| `Sources/ScopedAnimationDecision/` | Decision core with no SwiftUI dependency |
+| `Sources/ScopedAnimation/` | Writes decision results onto transactions: scopes, boundaries, proxies, stamps |
+| `Specs/` | TLC model of the decisions and the list of spec IDs |
 | `Sources/ScopedAnimation/Diagnostics/` | DEBUG warnings, leak detection, overlay |
 | `Sources/ScopedAnimation/Documentation.docc/` | Public API guides |
 | `Tests/ScopedAnimationTests/` | Behavioral and pure tests grouped by contract |
@@ -97,10 +102,13 @@ swift format lint --strict --configuration .swift-format \
   Benchmarks/*.swift \
   Sources/ScopedAnimation/*.swift \
   Sources/ScopedAnimation/Diagnostics/*.swift \
+  Sources/ScopedAnimationDecision/*.swift \
   Tests/ScopedAnimationTests/*.swift \
+  Tests/ScopedAnimationDecisionTests/*.swift \
   Tests/ScopedAnimationTests/Support/*.swift \
   Examples/ScopedAnimationExample/ScopedAnimationExample/*.swift
 
+bash scripts/check-specs.sh
 swift build
 swift test
 xcodebuild test -scheme ScopedAnimation -destination 'platform=iOS Simulator,name=iPhone 17'

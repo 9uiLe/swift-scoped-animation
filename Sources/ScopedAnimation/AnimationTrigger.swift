@@ -1,3 +1,4 @@
+import ScopedAnimationDecision
 import SwiftUI
 
 /// ``AnimationScope`` に渡す、値とアニメーションの組です。
@@ -18,7 +19,7 @@ import SwiftUI
 /// ```
 public struct AnimationTrigger {
     let animation: Animation
-    private let value: AnyEquatable
+    let value: TriggerValue
 
     func hasSameValue(as other: Self) -> Bool {
         value == other.value
@@ -27,27 +28,6 @@ public struct AnimationTrigger {
     /// `value` が変わったときに使うアニメーションを宣言します。
     public static func animation(_ animation: Animation, value: some Equatable) -> AnimationTrigger
     {
-        AnimationTrigger(animation: animation, value: AnyEquatable(value))
-    }
-}
-
-private struct AnyEquatable: Equatable {
-    private let type: ObjectIdentifier
-    private let value: Any
-    private let equals: (Any) -> Bool
-
-    init<Value: Equatable>(_ value: Value) {
-        self.type = ObjectIdentifier(Value.self)
-        self.value = value
-        self.equals = { other in
-            guard let otherValue = other as? Value else {
-                return false
-            }
-            return value == otherValue
-        }
-    }
-
-    static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.type == rhs.type && lhs.equals(rhs.value)
+        AnimationTrigger(animation: animation, value: TriggerValue(value))
     }
 }

@@ -101,6 +101,8 @@ public struct AnimationScope<Content: View>: View {
     public var body: some View {
         let namedStamp = stamp.named(name)
 
+        // 境界を値リゾルバーの外側に置く。値ゲートを境界の外へ出すと、
+        // 外から来たトランザクションまで値の変化として扱ってしまう。
         content(namedStamp)
             .modifier(
                 ValueAnimationResolverModifier(

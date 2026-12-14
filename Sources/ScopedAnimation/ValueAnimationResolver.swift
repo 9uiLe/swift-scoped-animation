@@ -1,3 +1,4 @@
+import ScopedAnimationDecision
 import SwiftUI
 
 struct ValueAnimationResolverModifier: ViewModifier {
@@ -17,20 +18,30 @@ struct ValueAnimationResolverModifier: ViewModifier {
         let resolution = history.resolve(snapshot)
 
         content.transaction(value: snapshot) { transaction in
-            guard !transaction.disablesAnimations, let resolution else {
+            let step = passResolver(
+                readTransactionFacts(transaction),
+                selectedChoice: resolution?.winner.animation,
+                ownerID: stamp.id,
+                ownerName: stamp.name
+            )
+            switch step {
+            case .leaveUnchanged:
                 return
+            case .apply(let animation, let ownerID, let ownerName):
+                transaction.animation = animation
+                transaction.animationScopeStamp = AnimationScopeStamp(
+                    id: ownerID,
+                    name: ownerName,
+                    animation: animation
+                )
+                #if DEBUG
+                    if let resolution, !resolution.rejected.isEmpty {
+                        AnimationScopeRuntimeWarning.report(
+                            .multiTriggerConflict(scopeName: stamp.name, resolution: resolution)
+                        )
+                    }
+                #endif
             }
-
-            transaction.animation = resolution.winner.animation
-            transaction.animationScopeStamp = stamp.withAnimation(resolution.winner.animation)
-
-            #if DEBUG
-                if !resolution.rejected.isEmpty {
-                    AnimationScopeRuntimeWarning.report(
-                        .multiTriggerConflict(scopeName: stamp.name, resolution: resolution)
-                    )
-                }
-            #endif
         }
     }
 }
