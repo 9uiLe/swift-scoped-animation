@@ -11,20 +11,20 @@ extension AnimationScopeBehaviorTests {
         func transitionsReceiveScopedTransactionsForInsertionAndRemoval() {
             let model = ProbeModel()
             let recorder = TransactionRecorder()
-            let hosted = host(TransitionProbeView(model: model, recorder: recorder))
+            let hosted = TestHost.host(TransitionProbeView(model: model, recorder: recorder))
             defer { hosted.close() }
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
 
             recorder.clear()
             model.inner.toggle()
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
 
             #expect(recorder.hasAnimation("transition-container"))
             #expect(recorder.hasStampName("transition-container", "Transition"))
 
             recorder.clear()
             model.inner.toggle()
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
             #expect(recorder.hasAnimation("transition-container", .easeInOut(duration: 0.2)))
             #expect(recorder.hasScopedAnimation("transition-container", .easeInOut(duration: 0.2)))
         }
@@ -33,13 +33,14 @@ extension AnimationScopeBehaviorTests {
         func testValueDrivenScopeHonorsDisabledAnimations() {
             let model = ProbeModel()
             let recorder = TransactionRecorder()
-            let hosted = host(DisabledValueScopeProbeView(model: model, recorder: recorder))
+            let hosted = TestHost.host(
+                DisabledValueScopeProbeView(model: model, recorder: recorder))
             defer { hosted.close() }
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
 
             recorder.clear()
             model.inner.toggle()
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
 
             #expect(!recorder.hasAnimation("disabled-value-child"))
             #expect(!recorder.hasStamp("disabled-value-child"))
@@ -50,21 +51,21 @@ extension AnimationScopeBehaviorTests {
         func testValueDrivenScopeBlocksAncestorsAndAnimatesItsValueWithStamp() {
             let model = ProbeModel()
             let recorder = TransactionRecorder()
-            let hosted = host(ValueScopeProbeView(model: model, recorder: recorder))
+            let hosted = TestHost.host(ValueScopeProbeView(model: model, recorder: recorder))
             defer { hosted.close() }
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
 
             recorder.clear()
             withAnimation(.linear(duration: 0.2)) {
                 model.outer.toggle()
             }
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
             #expect(!recorder.hasAnimation("value-child"))
             #expect(!recorder.hasStamp("value-child"))
 
             recorder.clear()
             model.inner.toggle()
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
             #expect(recorder.hasAnimation("value-child"))
             #expect(recorder.hasStamp("value-child"))
         }
@@ -73,13 +74,14 @@ extension AnimationScopeBehaviorTests {
         func testNonNestedValueDrivenScopeKeepsItsValueAnimation() {
             let model = ProbeModel()
             let recorder = TransactionRecorder()
-            let hosted = host(NonNestedValueScopeProbeView(model: model, recorder: recorder))
+            let hosted = TestHost.host(
+                NonNestedValueScopeProbeView(model: model, recorder: recorder))
             defer { hosted.close() }
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
 
             recorder.clear()
             model.outer.toggle()
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
 
             #expect(recorder.hasAnimation("control-value-child"))
             #expect(recorder.hasStampName("control-value-child", "Control"))
@@ -89,13 +91,13 @@ extension AnimationScopeBehaviorTests {
         func testNestedValueDrivenScopeStripsAncestorValueAnimationAtDescendantBoundary() {
             let model = ProbeModel()
             let recorder = TransactionRecorder()
-            let hosted = host(NestedValueScopeProbeView(model: model, recorder: recorder))
+            let hosted = TestHost.host(NestedValueScopeProbeView(model: model, recorder: recorder))
             defer { hosted.close() }
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
 
             recorder.clear()
             model.outer.toggle()
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
 
             #expect(!recorder.hasAnimation("nested-value-child"))
             #expect(recorder.hasStampName("nested-value-child", "Outer"))
@@ -112,7 +114,7 @@ extension AnimationScopeBehaviorTests {
             let recorder = TransactionRecorder()
             let proxyBox = ProxyBox()
             let innerAnimation = Animation.easeInOut(duration: 0.45)
-            let hosted = host(
+            let hosted = TestHost.host(
                 ValueAttributionProbeView(
                     model: model,
                     recorder: recorder,
@@ -121,7 +123,7 @@ extension AnimationScopeBehaviorTests {
                 )
             )
             defer { hosted.close() }
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
 
             let proxy = try #require(proxyBox.proxy)
 
@@ -129,7 +131,7 @@ extension AnimationScopeBehaviorTests {
             proxy.animate(.linear(duration: 0.2)) {
                 model.inner.toggle()
             }
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
 
             #expect(recorder.hasAnimation("attribution-child"))
             #expect(recorder.hasStampName("attribution-child", "inner-value"))
@@ -142,7 +144,7 @@ extension AnimationScopeBehaviorTests {
             let recorder = TransactionRecorder()
             let proxyBox = ProxyBox()
             let sharedAnimation = Animation.linear(duration: 0.2)
-            let hosted = host(
+            let hosted = TestHost.host(
                 ValueAttributionProbeView(
                     model: model,
                     recorder: recorder,
@@ -151,7 +153,7 @@ extension AnimationScopeBehaviorTests {
                 )
             )
             defer { hosted.close() }
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
 
             let proxy = try #require(proxyBox.proxy)
 
@@ -159,7 +161,7 @@ extension AnimationScopeBehaviorTests {
             proxy.animate(sharedAnimation) {
                 model.inner.toggle()
             }
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
 
             #expect(recorder.hasAnimation("attribution-child"))
             #expect(recorder.hasStampName("attribution-child", "inner-value"))

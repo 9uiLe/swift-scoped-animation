@@ -1,0 +1,15 @@
+# 体裁は swift-format が見る。SwiftLint はファイル直下の関数だけをエラーにする。
+only_rules:
+  - no_top_level_function
+
+excluded:
+  - .build
+  - DerivedData
+
+custom_rules:
+  no_top_level_function:
+    name: "ファイル直下の関数"
+    regex: >-
+      ^(?:(?:public|package|open|internal|fileprivate|private|final)\s+)*(?:(?:prefix|infix|postfix)\s+)?func\s+[A-Za-z_]
+    message: "ファイル直下の関数は禁止です。struct または enum の static func にしてください。"
+    severity: error

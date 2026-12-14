@@ -92,68 +92,70 @@ final class TransactionRecorder {
 }
 
 @MainActor
-func pumpRunLoop(cycles: Int = 6, interval: TimeInterval = 0.03) {
-    for _ in 0..<cycles {
-        RunLoop.main.run(until: Date().addingTimeInterval(interval))
+enum TestHost {
+    static func pumpRunLoop(cycles: Int = 6, interval: TimeInterval = 0.03) {
+        for _ in 0..<cycles {
+            RunLoop.main.run(until: Date().addingTimeInterval(interval))
+        }
     }
 }
 
 #if canImport(UIKit) && !os(watchOS)
-    @MainActor
-    struct Hosted<Content: View> {
-        let window: UIWindow
-        let controller: UIHostingController<Content>
+    extension TestHost {
+        struct Hosted<Content: View> {
+            let window: UIWindow
+            let controller: UIHostingController<Content>
 
-        func close() {
-            window.isHidden = true
-            window.rootViewController = nil
+            func close() {
+                window.isHidden = true
+                window.rootViewController = nil
+            }
         }
-    }
 
-    @MainActor
-    func host<Content: View>(
-        _ content: Content,
-        size: CGSize = CGSize(width: 390, height: 844)
-    ) -> Hosted<Content> {
-        let window = UIWindow(frame: CGRect(origin: .zero, size: size))
-        let controller = UIHostingController(rootView: content)
-        window.rootViewController = controller
-        window.makeKeyAndVisible()
-        controller.view.frame = window.bounds
-        controller.view.setNeedsLayout()
-        controller.view.layoutIfNeeded()
-        return Hosted(window: window, controller: controller)
+        static func host<Content: View>(
+            _ content: Content,
+            size: CGSize = CGSize(width: 390, height: 844)
+        ) -> Hosted<Content> {
+            let window = UIWindow(frame: CGRect(origin: .zero, size: size))
+            let controller = UIHostingController(rootView: content)
+            window.rootViewController = controller
+            window.makeKeyAndVisible()
+            controller.view.frame = window.bounds
+            controller.view.setNeedsLayout()
+            controller.view.layoutIfNeeded()
+            return Hosted(window: window, controller: controller)
+        }
     }
 #elseif canImport(AppKit)
-    @MainActor
-    struct Hosted<Content: View> {
-        let view: NSHostingView<Content>
-        let window: NSWindow
+    extension TestHost {
+        struct Hosted<Content: View> {
+            let view: NSHostingView<Content>
+            let window: NSWindow
 
-        func close() {
-            window.contentView = nil
-            window.close()
+            func close() {
+                window.contentView = nil
+                window.close()
+            }
         }
-    }
 
-    @MainActor
-    func host<Content: View>(
-        _ content: Content,
-        size: CGSize = CGSize(width: 390, height: 844)
-    ) -> Hosted<Content> {
-        let window = NSWindow(
-            contentRect: CGRect(origin: .zero, size: size),
-            styleMask: [.titled],
-            backing: .buffered,
-            defer: false
-        )
-        window.isReleasedWhenClosed = false
-        let view = NSHostingView(rootView: content)
-        view.frame = CGRect(origin: .zero, size: size)
-        window.contentView = view
-        window.makeKeyAndOrderFront(nil)
-        view.needsLayout = true
-        view.layoutSubtreeIfNeeded()
-        return Hosted(view: view, window: window)
+        static func host<Content: View>(
+            _ content: Content,
+            size: CGSize = CGSize(width: 390, height: 844)
+        ) -> Hosted<Content> {
+            let window = NSWindow(
+                contentRect: CGRect(origin: .zero, size: size),
+                styleMask: [.titled],
+                backing: .buffered,
+                defer: false
+            )
+            window.isReleasedWhenClosed = false
+            let view = NSHostingView(rootView: content)
+            view.frame = CGRect(origin: .zero, size: size)
+            window.contentView = view
+            window.makeKeyAndOrderFront(nil)
+            view.needsLayout = true
+            view.layoutSubtreeIfNeeded()
+            return Hosted(view: view, window: window)
+        }
     }
 #endif

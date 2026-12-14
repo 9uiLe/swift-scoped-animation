@@ -24,7 +24,7 @@ struct AnimationScopeBoundaryModifier: ViewModifier {
     func body(content: Content) -> some View {
         let role = boundaryRole
         content.transaction { transaction in
-            let passed = passBoundary(readTransactionFacts(transaction), role: role)
+            let passed = BoundaryPass.pass(TransactionFacts.read(transaction), role: role)
             switch passed.decision.effect {
             case .stripped:
                 transaction.animation = nil

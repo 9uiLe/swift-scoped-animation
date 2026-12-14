@@ -11,15 +11,15 @@ extension AnimationScopeBehaviorTests {
         func testEmptyTriggerScopeBehavesAsNamedBoundary() {
             let model = ProbeModel()
             let recorder = TransactionRecorder()
-            let hosted = host(EmptyTriggerScopeProbeView(model: model, recorder: recorder))
+            let hosted = TestHost.host(EmptyTriggerScopeProbeView(model: model, recorder: recorder))
             defer { hosted.close() }
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
 
             recorder.clear()
             withAnimation(.linear(duration: 0.2)) {
                 model.outer.toggle()
             }
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
 
             #expect(!recorder.hasAnimation("empty-trigger-child"))
             #expect(!recorder.hasStamp("empty-trigger-child"))
@@ -30,7 +30,7 @@ extension AnimationScopeBehaviorTests {
             let model = ProbeModel()
             let recorder = TransactionRecorder()
             let proxyBox = ProxyBox()
-            let hosted = host(
+            let hosted = TestHost.host(
                 StampedEmptyTriggerScopeProbeView(
                     model: model,
                     recorder: recorder,
@@ -38,7 +38,7 @@ extension AnimationScopeBehaviorTests {
                 )
             )
             defer { hosted.close() }
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
 
             let proxy = try #require(proxyBox.proxy)
 
@@ -46,7 +46,7 @@ extension AnimationScopeBehaviorTests {
             proxy.animate {
                 model.outer.toggle()
             }
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
 
             #expect(!recorder.hasAnimation("stamped-empty-trigger-child"))
             #expect(recorder.hasStampName("stamped-empty-trigger-child", "Outer"))
@@ -57,7 +57,7 @@ extension AnimationScopeBehaviorTests {
             let model = MultiTriggerProbeModel()
             let recorder = TransactionRecorder()
             let selectionAnimation = Animation.easeOut(duration: 0.12)
-            let hosted = host(
+            let hosted = TestHost.host(
                 MultiTriggerProbeView(
                     model: model,
                     recorder: recorder,
@@ -66,11 +66,11 @@ extension AnimationScopeBehaviorTests {
                 )
             )
             defer { hosted.close() }
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
 
             recorder.clear()
             model.selectedPoints = 1
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
 
             #expect(recorder.hasAnimation("multi-trigger-child"))
             #expect(recorder.hasStamp("multi-trigger-child"))
@@ -82,7 +82,7 @@ extension AnimationScopeBehaviorTests {
             let model = MultiTriggerProbeModel()
             let recorder = TransactionRecorder()
             let hintAnimation = Animation.spring(response: 0.35, dampingFraction: 0.7)
-            let hosted = host(
+            let hosted = TestHost.host(
                 MultiTriggerProbeView(
                     model: model,
                     recorder: recorder,
@@ -91,11 +91,11 @@ extension AnimationScopeBehaviorTests {
                 )
             )
             defer { hosted.close() }
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
 
             recorder.clear()
             model.hintPoints = 1
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
 
             #expect(recorder.hasAnimation("multi-trigger-child"))
             #expect(recorder.hasStamp("multi-trigger-child"))
@@ -108,7 +108,7 @@ extension AnimationScopeBehaviorTests {
             let recorder = TransactionRecorder()
             let selectionAnimation = Animation.easeOut(duration: 0.12)
             let hintAnimation = Animation.spring(response: 0.35, dampingFraction: 0.7)
-            let hosted = host(
+            let hosted = TestHost.host(
                 MultiTriggerProbeView(
                     model: model,
                     recorder: recorder,
@@ -117,12 +117,12 @@ extension AnimationScopeBehaviorTests {
                 )
             )
             defer { hosted.close() }
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
 
             recorder.clear()
             model.selectedPoints = 1
             model.hintPoints = 1
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
 
             #expect(recorder.hasAnimation("multi-trigger-child", selectionAnimation))
             #expect(!recorder.hasAnimation("multi-trigger-child", hintAnimation))
@@ -132,7 +132,7 @@ extension AnimationScopeBehaviorTests {
         func testMultiTriggerScopeDoesNotAnimateUnrelatedStateChanges() {
             let model = MultiTriggerProbeModel()
             let recorder = TransactionRecorder()
-            let hosted = host(
+            let hosted = TestHost.host(
                 MultiTriggerProbeView(
                     model: model,
                     recorder: recorder,
@@ -141,11 +141,11 @@ extension AnimationScopeBehaviorTests {
                 )
             )
             defer { hosted.close() }
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
 
             recorder.clear()
             model.unrelated.toggle()
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
 
             #expect(!recorder.hasAnimation("multi-trigger-child"))
             #expect(!recorder.hasStamp("multi-trigger-child"))
@@ -158,7 +158,7 @@ extension AnimationScopeBehaviorTests {
             let selectionAnimation = Animation.easeOut(duration: 0.12)
             let hintAnimation = Animation.spring(response: 0.35, dampingFraction: 0.7)
             let tertiaryAnimation = Animation.linear(duration: 0.91)
-            let hosted = host(
+            let hosted = TestHost.host(
                 ThreeTriggerProbeView(
                     model: model,
                     recorder: recorder,
@@ -168,12 +168,12 @@ extension AnimationScopeBehaviorTests {
                 )
             )
             defer { hosted.close() }
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
 
             recorder.clear()
             model.hintPoints = 1
             model.tertiaryPoints = 1
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
 
             #expect(recorder.hasAnimation("three-trigger-child", hintAnimation))
             #expect(!recorder.hasAnimation("three-trigger-child", tertiaryAnimation))
@@ -188,7 +188,7 @@ extension AnimationScopeBehaviorTests {
             let identityRecorder = ViewIdentityRecorder()
             let transactionRecorder = TransactionRecorder()
             let expectedAnimation = Animation.linear(duration: 0.33)
-            let hosted = host(
+            let hosted = TestHost.host(
                 DynamicTriggerProbeView(
                     model: model,
                     identityRecorder: identityRecorder,
@@ -196,7 +196,7 @@ extension AnimationScopeBehaviorTests {
                 )
             )
             defer { hosted.close() }
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
 
             transactionRecorder.clear()
             #if DEBUG
@@ -204,12 +204,12 @@ extension AnimationScopeBehaviorTests {
                     { _ in },
                     operation: {
                         model.isReversed = true
-                        pumpRunLoop()
+                        TestHost.pumpRunLoop()
                     }
                 )
             #else
                 model.isReversed = true
-                pumpRunLoop()
+                TestHost.pumpRunLoop()
             #endif
 
             #expect(identityRecorder.distinctIdentities.count == 1)
@@ -222,7 +222,7 @@ extension AnimationScopeBehaviorTests {
             let recorder = TransactionRecorder()
             let selectionAnimation = Animation.easeOut(duration: 0.12)
             let hintAnimation = Animation.spring(response: 0.35, dampingFraction: 0.7)
-            let hosted = host(
+            let hosted = TestHost.host(
                 MultiTriggerProbeView(
                     model: model,
                     recorder: recorder,
@@ -231,21 +231,21 @@ extension AnimationScopeBehaviorTests {
                 )
             )
             defer { hosted.close() }
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
 
             recorder.clear()
             model.selectedPoints = 2
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
             #expect(recorder.hasAnimation("multi-trigger-child", selectionAnimation))
 
             recorder.clear()
             model.hintPoints = 2
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
             #expect(recorder.hasAnimation("multi-trigger-child", hintAnimation))
 
             recorder.clear()
             model.unrelated.toggle()
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
             #expect(!recorder.hasAnimation("multi-trigger-child"))
             #expect(!recorder.hasStamp("multi-trigger-child"))
         }
@@ -257,7 +257,7 @@ extension AnimationScopeBehaviorTests {
             let model = DynamicTriggerProbeModel(triggerCount: initialCount)
             let identityRecorder = ViewIdentityRecorder()
             let transactionRecorder = TransactionRecorder()
-            let hosted = host(
+            let hosted = TestHost.host(
                 DynamicTriggerProbeView(
                     model: model,
                     identityRecorder: identityRecorder,
@@ -265,18 +265,18 @@ extension AnimationScopeBehaviorTests {
                 )
             )
             defer { hosted.close() }
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
 
             transactionRecorder.clear()
             model.triggerCount = updatedCount
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
 
             #expect(identityRecorder.distinctIdentities.count == 1)
             #expect(!transactionRecorder.hasAnimation("dynamic-trigger-child"))
 
             transactionRecorder.clear()
             model.first += 1
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
             if updatedCount == 0 {
                 #expect(!transactionRecorder.hasAnimation("dynamic-trigger-child"))
             } else {

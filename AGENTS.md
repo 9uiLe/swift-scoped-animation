@@ -65,6 +65,10 @@ xcodebuild test -scheme ScopedAnimation \
   事前条件違反に限り、対処できるメッセージを付けます。
 - SwiftUI の命名規約に従います。ビュー修飾子は `some View` を返す `View` 拡張、
   コンテナは `struct ... : View` とします。
+- ファイル直下の `func` は禁止です。`struct` または `enum`（ケースのない名前空間でもよい）の
+  `static func` にします。演算子の実装も型の中に置きます。`infix operator` のような演算子宣言は
+  ファイル直下に置けます。CI の SwiftLint 規則 `no_top_level_function`（`.swiftlint.yml`）が、
+  行頭の自由関数をエラーにします。型や extension の中でインデントされたメソッドは対象外です。
 
 ## テスト規約
 
@@ -103,6 +107,7 @@ SwiftUI がトランザクションを実際に届けることは、macOS / iOS 
 GitHub Actions の Xcode 26.x を持つ macOS ランナーで、ビルド・macOS/iOS テスト・厳格なフォーマット検査・
 DocC・RELEASE ビルドとテスト・診断シンボル監査・サンプルのビルドを実行します。
 Ubuntu のジョブ `Decision specs` は `scripts/check-specs.sh` を実行します。
+同じ Ubuntu ランナーの `Release tooling checks` は SwiftLint 0.65.1 で `no_top_level_function` を実行します。
 ランナーや Xcode を固定する前に、GitHub ホスト環境で実際に利用できるバージョンを確認してください。
 リリースツールが参照するジョブ名 `build-test-docs` と `Release tooling checks` は変えません。
 

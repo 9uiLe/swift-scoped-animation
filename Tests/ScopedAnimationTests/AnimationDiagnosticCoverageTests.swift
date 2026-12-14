@@ -54,16 +54,16 @@
                 AnimationScopeRuntimeWarning.withTestSink(
                     { warnings.record($0) },
                     operation: {
-                        let hosted = host(
+                        let hosted = TestHost.host(
                             ImplicitLeakProbe(
                                 model: model, recorder: transactions, downstream: downstream)
                         )
                         defer { hosted.close() }
-                        pumpRunLoop()
+                        TestHost.pumpRunLoop()
 
                         transactions.clear()
                         model.inner.toggle()
-                        pumpRunLoop()
+                        TestHost.pumpRunLoop()
 
                         #expect(transactions.hasAnimation("child", .linear(duration: 0.1)))
                         #expect(!transactions.hasStamp("child"))
@@ -83,20 +83,20 @@
                 AnimationScopeRuntimeWarning.withTestSink(
                     { warnings.record($0) },
                     operation: {
-                        let hosted = host(
+                        let hosted = TestHost.host(
                             DynamicTriggerProbeView(
                                 model: model, identityRecorder: identities,
                                 transactionRecorder: transactions
                             ))
                         defer { hosted.close() }
-                        pumpRunLoop()
+                        TestHost.pumpRunLoop()
 
                         transactions.clear()
                         model.triggerCount = 3
                         model.first = 1
                         model.second = 1
                         model.third = 1
-                        pumpRunLoop()
+                        TestHost.pumpRunLoop()
                         #expect(!transactions.hasAnimation("dynamic-trigger-child"))
                     })
 

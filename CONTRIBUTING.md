@@ -103,6 +103,7 @@ swift format lint --strict --configuration .swift-format \
   Examples/ScopedAnimationExample/ScopedAnimationExample/*.swift
 
 bash scripts/check-specs.sh
+swiftlint lint --strict
 swift build
 swift test
 xcodebuild test -scheme ScopedAnimation -destination 'platform=iOS Simulator,name=iPhone 17'

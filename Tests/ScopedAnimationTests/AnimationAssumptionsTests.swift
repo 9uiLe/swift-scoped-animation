@@ -11,15 +11,15 @@ extension AnimationScopeBehaviorTests {
         func transactionHooksCanRestoreAStrippedAnimation() {
             let model = ProbeModel()
             let recorder = TransactionRecorder()
-            let hosted = host(RestoredTransactionProbe(model: model, recorder: recorder))
+            let hosted = TestHost.host(RestoredTransactionProbe(model: model, recorder: recorder))
             defer { hosted.close() }
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
 
             recorder.clear()
             withAnimation(.linear(duration: 0.2)) {
                 model.inner.toggle()
             }
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
 
             #expect(recorder.hasAnimation("s7-child"))
         }
@@ -28,19 +28,19 @@ extension AnimationScopeBehaviorTests {
         func valueTransactionHooksAnimateOnlyTheirTrackedValue() {
             let model = ProbeModel()
             let recorder = TransactionRecorder()
-            let hosted = host(ValueTransactionProbe(model: model, recorder: recorder))
+            let hosted = TestHost.host(ValueTransactionProbe(model: model, recorder: recorder))
             defer { hosted.close() }
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
 
             recorder.clear()
             model.outer.toggle()
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
 
             #expect(!recorder.hasAnimation("s8-child"))
 
             recorder.clear()
             model.inner.toggle()
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
 
             #expect(recorder.hasAnimation("s8-child"))
         }

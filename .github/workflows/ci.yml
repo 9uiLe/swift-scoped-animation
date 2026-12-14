@@ -29,6 +29,20 @@ jobs:
       - name: リリースコマンドを検証
         run: python3 -m unittest discover -s scripts/tests -v
 
+      - name: SwiftLint を導入
+        run: |
+          set -euo pipefail
+          version=0.65.1
+          archive="/tmp/swiftlint_linux_amd64.zip"
+          curl -fL --retry 3 -o "${archive}" \
+            "https://github.com/realm/SwiftLint/releases/download/${version}/swiftlint_linux_amd64.zip"
+          sudo mkdir -p /opt/swiftlint
+          sudo unzip -o "${archive}" -d /opt/swiftlint
+          /opt/swiftlint/swiftlint version
+
+      - name: ファイル直下の関数を検査
+        run: /opt/swiftlint/swiftlint lint --strict
+
   decision-specs:
     name: Decision specs
     runs-on: ubuntu-24.04

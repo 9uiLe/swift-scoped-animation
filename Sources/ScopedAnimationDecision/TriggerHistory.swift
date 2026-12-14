@@ -44,51 +44,51 @@ package enum TriggerChange<Choice: Equatable>: Equatable {
     case unchanged
     case structureReset
     case values(TriggerResolution<Choice>)
-}
 
-/// 位置ごとの値比較から、採用するトリガーを決めます。
-///
-/// 選択（アニメーション設定）は等価性に含めません。曲線だけの変更で動き始めると、
-/// 値の変化だけを契機にする契約に反するためです。
-package func classifyTriggerChange<Choice: Equatable>(
-    from previous: [TriggerSlot<Choice>],
-    to current: [TriggerSlot<Choice>],
-    collectRejected: Bool
-) -> TriggerChange<Choice> {
-    guard previous.count == current.count else {
-        return .structureReset
-    }
+    /// 位置ごとの値比較から、採用するトリガーを決めます。
+    ///
+    /// 選択（アニメーション設定）は等価性に含めません。曲線だけの変更で動き始めると、
+    /// 値の変化だけを契機にする契約に反するためです。
+    package static func classify(
+        from previous: [TriggerSlot<Choice>],
+        to current: [TriggerSlot<Choice>],
+        collectRejected: Bool
+    ) -> Self {
+        guard previous.count == current.count else {
+            return .structureReset
+        }
 
-    var winner: TriggerSelection<Choice>?
-    #if DEBUG
-        var rejected: [TriggerSelection<Choice>] = []
-    #endif
-    for index in current.indices where current[index].value != previous[index].value {
-        let selection = TriggerSelection(index: index, choice: current[index].choice)
-        if winner == nil {
-            winner = selection
-            if !collectRejected {
+        var winner: TriggerSelection<Choice>?
+        #if DEBUG
+            var rejected: [TriggerSelection<Choice>] = []
+        #endif
+        for index in current.indices where current[index].value != previous[index].value {
+            let selection = TriggerSelection(index: index, choice: current[index].choice)
+            if winner == nil {
+                winner = selection
+                if !collectRejected {
+                    #if DEBUG
+                        return .values(TriggerResolution(winner: selection, rejected: []))
+                    #else
+                        return .values(TriggerResolution(winner: selection))
+                    #endif
+                }
+            } else {
                 #if DEBUG
-                    return .values(TriggerResolution(winner: selection, rejected: []))
-                #else
-                    return .values(TriggerResolution(winner: selection))
+                    rejected.append(selection)
                 #endif
             }
-        } else {
-            #if DEBUG
-                rejected.append(selection)
-            #endif
         }
-    }
 
-    guard let winner else {
-        return .unchanged
+        guard let winner else {
+            return .unchanged
+        }
+        #if DEBUG
+            return .values(TriggerResolution(winner: winner, rejected: rejected))
+        #else
+            return .values(TriggerResolution(winner: winner))
+        #endif
     }
-    #if DEBUG
-        return .values(TriggerResolution(winner: winner, rejected: rejected))
-    #else
-        return .values(TriggerResolution(winner: winner))
-    #endif
 }
 
 /// トリガー配列の比較基準と、まだトランザクションへ書いていない採用結果です。
@@ -108,7 +108,7 @@ package struct TriggerHistory<Choice: Equatable> {
         _ slots: [TriggerSlot<Choice>],
         collectRejected: Bool
     ) -> TriggerResolution<Choice>? {
-        switch classifyTriggerChange(
+        switch TriggerChange.classify(
             from: latestSlots,
             to: slots,
             collectRejected: collectRejected

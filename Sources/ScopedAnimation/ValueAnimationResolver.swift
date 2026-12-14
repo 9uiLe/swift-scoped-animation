@@ -18,8 +18,8 @@ struct ValueAnimationResolverModifier: ViewModifier {
         let resolution = history.resolve(snapshot)
 
         content.transaction(value: snapshot) { transaction in
-            let step = passResolver(
-                readTransactionFacts(transaction),
+            let step = ResolverStep.pass(
+                TransactionFacts.read(transaction),
                 selectedChoice: resolution?.winner.animation,
                 ownerID: stamp.id,
                 ownerName: stamp.name

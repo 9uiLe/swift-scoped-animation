@@ -44,7 +44,7 @@ public struct AnimationScopeProxy {
     /// }
     /// ```
     public func animate(_ animation: Animation, _ body: () -> Void) {
-        let authorization = authorizeProxy(
+        let authorization = ProxyAuthorization.authorize(
             choice: animation,
             ownerID: stamp.id,
             ownerName: stamp.name

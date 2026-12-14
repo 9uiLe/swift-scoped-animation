@@ -12,10 +12,10 @@ extension AnimationScopeBehaviorTests {
             let model = ProbeModel()
             let recorder = TransactionRecorder()
             let proxyBox = ProxyBox()
-            let hosted = host(
+            let hosted = TestHost.host(
                 ProxyScopeProbeView(model: model, recorder: recorder, proxyBox: proxyBox))
             defer { hosted.close() }
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
 
             let proxy = try #require(proxyBox.proxy)
 
@@ -23,7 +23,7 @@ extension AnimationScopeBehaviorTests {
             proxy.animate {
                 model.inner.toggle()
             }
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
 
             #expect(recorder.hasAnimation("proxy-root"))
             #expect(recorder.hasStamp("proxy-root"))
@@ -36,10 +36,10 @@ extension AnimationScopeBehaviorTests {
             let model = ProbeModel()
             let recorder = TransactionRecorder()
             let proxyBox = NestedProxyBox()
-            let hosted = host(
+            let hosted = TestHost.host(
                 NestedScopeProbeView(model: model, recorder: recorder, proxyBox: proxyBox))
             defer { hosted.close() }
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
 
             let outerProxy = try #require(proxyBox.outerProxy)
             let innerProxy = try #require(proxyBox.innerProxy)
@@ -48,14 +48,14 @@ extension AnimationScopeBehaviorTests {
             outerProxy.animate {
                 model.outer.toggle()
             }
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
             #expect(!recorder.hasAnimation("nested-inner-child"))
 
             recorder.clear()
             innerProxy.animate {
                 model.inner.toggle()
             }
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
             #expect(recorder.hasAnimation("nested-inner-child"))
             #expect(recorder.hasStamp("nested-inner-child"))
         }
@@ -65,10 +65,10 @@ extension AnimationScopeBehaviorTests {
             let model = ProbeModel()
             let recorder = TransactionRecorder()
             let proxyBox = NestedProxyBox()
-            let hosted = host(
+            let hosted = TestHost.host(
                 OuterRegionProbeView(model: model, recorder: recorder, proxyBox: proxyBox))
             defer { hosted.close() }
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
 
             let innerProxy = try #require(proxyBox.innerProxy)
 
@@ -76,7 +76,7 @@ extension AnimationScopeBehaviorTests {
             innerProxy.animate {
                 model.inner.toggle()
             }
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
 
             #expect(!recorder.hasAnimation("outer-region"))
             #expect(recorder.hasAnimation("inner-region"))
@@ -87,10 +87,10 @@ extension AnimationScopeBehaviorTests {
             let model = ProbeModel()
             let recorder = TransactionRecorder()
             let proxyBox = ProxyBox()
-            let hosted = host(
+            let hosted = TestHost.host(
                 BarrierBelowProxyProbeView(model: model, recorder: recorder, proxyBox: proxyBox))
             defer { hosted.close() }
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
 
             let proxy = try #require(proxyBox.proxy)
 
@@ -98,7 +98,7 @@ extension AnimationScopeBehaviorTests {
             proxy.animate {
                 model.inner.toggle()
             }
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
 
             #expect(recorder.hasAnimation("barrier-proxy-child"))
             #expect(recorder.hasStamp("barrier-proxy-child"))
@@ -110,10 +110,10 @@ extension AnimationScopeBehaviorTests {
             let recorder = TransactionRecorder()
             let proxyBox = ProxyBox()
             let overrideAnimation = Animation.easeInOut(duration: 0.73)
-            let hosted = host(
+            let hosted = TestHost.host(
                 OverrideProxyProbeView(model: model, recorder: recorder, proxyBox: proxyBox))
             defer { hosted.close() }
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
 
             let proxy = try #require(proxyBox.proxy)
 
@@ -121,7 +121,7 @@ extension AnimationScopeBehaviorTests {
             proxy.animate(overrideAnimation) {
                 model.inner.toggle()
             }
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
 
             #expect(recorder.hasAnimation("override-child"))
             #expect(recorder.hasAnimation("override-child", overrideAnimation))
@@ -132,11 +132,11 @@ extension AnimationScopeBehaviorTests {
             let model = ProbeModel()
             let recorder = TransactionRecorder()
             let proxyBox = ProxyBox()
-            let hosted = host(
+            let hosted = TestHost.host(
                 DisabledProxyScopeProbeView(model: model, recorder: recorder, proxyBox: proxyBox)
             )
             defer { hosted.close() }
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
 
             let proxy = try #require(proxyBox.proxy)
 
@@ -144,7 +144,7 @@ extension AnimationScopeBehaviorTests {
             proxy.animate {
                 model.inner.toggle()
             }
-            pumpRunLoop()
+            TestHost.pumpRunLoop()
 
             #expect(!recorder.hasAnimation("disabled-proxy-child"))
             #expect(recorder.matching("disabled-proxy-child").contains { $0.disablesAnimations })

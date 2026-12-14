@@ -67,34 +67,84 @@ package struct BoundaryPass<Choice: Equatable>: Equatable {
     package var decision: BoundaryDecision<Choice>
 }
 
-package func decideBoundary<Choice: Equatable>(
-    _ incoming: TransactionFacts<Choice>,
-    role: BoundaryRole
-) -> BoundaryDecision<Choice> {
+extension BoundaryDecision {
+    package static func decide(
+        _ incoming: TransactionFacts<Choice>,
+        role: BoundaryRole
+    ) -> Self {
+        #if DEBUG
+            let notices = notices(incoming, role: role)
+        #endif
+        let effect = effect(incoming, role: role)
+        #if DEBUG
+            return BoundaryDecision(effect: effect, notices: notices)
+        #else
+            return BoundaryDecision(effect: effect)
+        #endif
+    }
+
+    private static func effect(
+        _ incoming: TransactionFacts<Choice>,
+        role: BoundaryRole
+    ) -> BoundaryEffect<Choice> {
+        switch role {
+        case .scope(let id, _):
+            if !incoming.disablesAnimations,
+                let stamp = incoming.stamp,
+                stamp.id == id,
+                let restored = stamp.animation
+            {
+                return .restored(restored)
+            }
+            return .stripped
+        case .barrier:
+            return .stripped
+        }
+    }
+
     #if DEBUG
-        let notices = boundaryNotices(incoming, role: role)
-    #endif
-    let effect = boundaryEffect(incoming, role: role)
-    #if DEBUG
-        return BoundaryDecision(effect: effect, notices: notices)
-    #else
-        return BoundaryDecision(effect: effect)
+        private static func notices(
+            _ incoming: TransactionFacts<Choice>,
+            role: BoundaryRole
+        ) -> [BoundaryNotice] {
+            switch role {
+            case .barrier(let warnsOnLeaks):
+                if warnsOnLeaks, incoming.animation != nil, incoming.stamp == nil {
+                    return [.barrierLeak]
+                }
+                return []
+            case .scope(let id, let name):
+                if !incoming.disablesAnimations,
+                    incoming.animation != nil,
+                    let stamp = incoming.stamp,
+                    stamp.id != id,
+                    stamp.animation != nil
+                {
+                    return [
+                        .crossScopeStrip(strippingName: name, strippedName: stamp.name)
+                    ]
+                }
+                return []
+            }
+        }
     #endif
 }
 
-package func passBoundary<Choice: Equatable>(
-    _ incoming: TransactionFacts<Choice>,
-    role: BoundaryRole
-) -> BoundaryPass<Choice> {
-    let decision = decideBoundary(incoming, role: role)
-    var outgoing = incoming
-    switch decision.effect {
-    case .stripped:
-        outgoing.animation = nil
-    case .restored(let choice):
-        outgoing.animation = choice
+extension BoundaryPass {
+    package static func pass(
+        _ incoming: TransactionFacts<Choice>,
+        role: BoundaryRole
+    ) -> Self {
+        let decision = BoundaryDecision.decide(incoming, role: role)
+        var outgoing = incoming
+        switch decision.effect {
+        case .stripped:
+            outgoing.animation = nil
+        case .restored(let choice):
+            outgoing.animation = choice
+        }
+        return BoundaryPass(facts: outgoing, decision: decision)
     }
-    return BoundaryPass(facts: outgoing, decision: decision)
 }
 
 /// 値の変化をトランザクションへ書くときに許される結果です。
@@ -106,51 +156,55 @@ package enum ResolverStep<Choice: Equatable>: Equatable {
     case apply(choice: Choice, ownerID: UUID, ownerName: String?)
 }
 
-package func passResolver<Choice: Equatable>(
-    _ incoming: TransactionFacts<Choice>,
-    selectedChoice: Choice?,
-    ownerID: UUID,
-    ownerName: String?
-) -> ResolverStep<Choice> {
-    guard !incoming.disablesAnimations, let selectedChoice else {
-        return .leaveUnchanged
+extension ResolverStep {
+    package static func pass(
+        _ incoming: TransactionFacts<Choice>,
+        selectedChoice: Choice?,
+        ownerID: UUID,
+        ownerName: String?
+    ) -> Self {
+        guard !incoming.disablesAnimations, let selectedChoice else {
+            return .leaveUnchanged
+        }
+        return .apply(choice: selectedChoice, ownerID: ownerID, ownerName: ownerName)
     }
-    return .apply(choice: selectedChoice, ownerID: ownerID, ownerName: ownerName)
-}
 
-package func applying<Choice: Equatable>(
-    _ step: ResolverStep<Choice>,
-    to facts: TransactionFacts<Choice>
-) -> TransactionFacts<Choice> {
-    switch step {
-    case .leaveUnchanged:
-        return facts
-    case .apply(let choice, let ownerID, let ownerName):
-        var outgoing = facts
-        outgoing.animation = choice
-        outgoing.stamp = OwnerStamp(id: ownerID, name: ownerName, animation: choice)
-        return outgoing
+    package static func applying(
+        _ step: Self,
+        to facts: TransactionFacts<Choice>
+    ) -> TransactionFacts<Choice> {
+        switch step {
+        case .leaveUnchanged:
+            return facts
+        case .apply(let choice, let ownerID, let ownerName):
+            var outgoing = facts
+            outgoing.animation = choice
+            outgoing.stamp = OwnerStamp(id: ownerID, name: ownerName, animation: choice)
+            return outgoing
+        }
     }
 }
 
 /// 一つのスコープ層です。除去する所有者と、印を付け直す所有者は同じ ID です。
 ///
 /// 境界の修飾子と値リゾルバーは SwiftUI 上では別々に呼ばれます。
-/// 両方が同じトランザクションを見たときの結果は、この関数と一致させます。
-package func passScopeLayer<Choice: Equatable>(
-    _ incoming: TransactionFacts<Choice>,
-    id: UUID,
-    name: String?,
-    selectedChoice: Choice?
-) -> TransactionFacts<Choice> {
-    let bounded = passBoundary(incoming, role: .scope(id: id, name: name)).facts
-    let step = passResolver(
-        bounded,
-        selectedChoice: selectedChoice,
-        ownerID: id,
-        ownerName: name
-    )
-    return applying(step, to: bounded)
+/// 両方が同じトランザクションを見たときの結果は、この型の `pass` と一致させます。
+package enum ScopeLayer {
+    package static func pass<Choice: Equatable>(
+        _ incoming: TransactionFacts<Choice>,
+        id: UUID,
+        name: String?,
+        selectedChoice: Choice?
+    ) -> TransactionFacts<Choice> {
+        let bounded = BoundaryPass.pass(incoming, role: .scope(id: id, name: name)).facts
+        let step = ResolverStep.pass(
+            bounded,
+            selectedChoice: selectedChoice,
+            ownerID: id,
+            ownerName: name
+        )
+        return ResolverStep.applying(step, to: bounded)
+    }
 }
 
 /// プロキシが外へ出す、アニメーションと所有者の組です。選択は一つだけ持ちます。
@@ -164,74 +218,30 @@ package struct ProxyAuthorization<Choice: Equatable>: Equatable {
         self.ownerID = ownerID
         self.ownerName = ownerName
     }
-}
 
-package func authorizeProxy<Choice: Equatable>(
-    choice: Choice,
-    ownerID: UUID,
-    ownerName: String?
-) -> ProxyAuthorization<Choice> {
-    ProxyAuthorization(choice: choice, ownerID: ownerID, ownerName: ownerName)
-}
-
-/// プロキシの操作がトランザクションへ書く事実です。アニメーション欄と印の選択は同じです。
-package func transactionFacts<Choice: Equatable>(
-    authorizing authorization: ProxyAuthorization<Choice>,
-    disablesAnimations: Bool = false
-) -> TransactionFacts<Choice> {
-    TransactionFacts(
-        animation: authorization.choice,
-        stamp: OwnerStamp(
-            id: authorization.ownerID,
-            name: authorization.ownerName,
-            animation: authorization.choice
-        ),
-        disablesAnimations: disablesAnimations
-    )
-}
-
-private func boundaryEffect<Choice: Equatable>(
-    _ incoming: TransactionFacts<Choice>,
-    role: BoundaryRole
-) -> BoundaryEffect<Choice> {
-    switch role {
-    case .scope(let id, _):
-        if !incoming.disablesAnimations,
-            let stamp = incoming.stamp,
-            stamp.id == id,
-            let restored = stamp.animation
-        {
-            return .restored(restored)
-        }
-        return .stripped
-    case .barrier:
-        return .stripped
+    package static func authorize(
+        choice: Choice,
+        ownerID: UUID,
+        ownerName: String?
+    ) -> Self {
+        ProxyAuthorization(choice: choice, ownerID: ownerID, ownerName: ownerName)
     }
 }
 
-#if DEBUG
-    private func boundaryNotices<Choice: Equatable>(
-        _ incoming: TransactionFacts<Choice>,
-        role: BoundaryRole
-    ) -> [BoundaryNotice] {
-        switch role {
-        case .barrier(let warnsOnLeaks):
-            if warnsOnLeaks, incoming.animation != nil, incoming.stamp == nil {
-                return [.barrierLeak]
-            }
-            return []
-        case .scope(let id, let name):
-            if !incoming.disablesAnimations,
-                incoming.animation != nil,
-                let stamp = incoming.stamp,
-                stamp.id != id,
-                stamp.animation != nil
-            {
-                return [
-                    .crossScopeStrip(strippingName: name, strippedName: stamp.name)
-                ]
-            }
-            return []
-        }
+extension TransactionFacts {
+    /// プロキシの操作がトランザクションへ書く事実です。アニメーション欄と印の選択は同じです。
+    package static func authorizing(
+        _ authorization: ProxyAuthorization<Choice>,
+        disablesAnimations: Bool = false
+    ) -> Self {
+        TransactionFacts(
+            animation: authorization.choice,
+            stamp: OwnerStamp(
+                id: authorization.ownerID,
+                name: authorization.ownerName,
+                animation: authorization.choice
+            ),
+            disablesAnimations: disablesAnimations
+        )
     }
-#endif
+}
