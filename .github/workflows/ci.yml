@@ -115,6 +115,14 @@ jobs:
           restore-keys: |
             spm-debug-${{ runner.os }}-
 
+      - name: DocC とサンプルの DerivedData をキャッシュ
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: DerivedData
+          key: deriveddata-docs-${{ runner.os }}-${{ hashFiles('Package.swift', 'Sources/**/*.swift', 'Examples/**/*.swift') }}
+          restore-keys: |
+            deriveddata-docs-${{ runner.os }}-
+
       - name: Swift のフォーマットを検査
         run: |
           swift format lint --strict --configuration .swift-format \
@@ -160,6 +168,9 @@ jobs:
           key: spm-release-${{ runner.os }}-${{ hashFiles('Package.swift', 'Sources/**/*.swift', 'Tests/**/*.swift') }}
           restore-keys: |
             spm-release-${{ runner.os }}-
+
+      - name: DEBUG のオブジェクトを用意
+        run: swift build
 
       - name: RELEASE でテスト
         run: swift test -c release
